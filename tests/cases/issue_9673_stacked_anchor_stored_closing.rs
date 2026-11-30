@@ -12,11 +12,12 @@
 //! (11.0.0.9172) Hancom PDF Print, 8쪽.
 //!
 //! 측정: 2026-11-30, `scripts/visual_sweep.py --silhouette-only`(색상 경계 보정 전 2px 내용 실루엣,
-//! raw, 96 DPI), 글꼴 `--font-path ~/Library/Fonts`. 소스는 base `0a9750ae81` + 이 수정.
+//! raw, 96 DPI), 글꼴 `--font-path ~/Library/Fonts`. 소스는 devel `2a507e9b82` + 이 수정(리베이스 전 `0a9750ae81` 위에서도 같은 값).
 //! - Native release: 8쪽(한/글 8쪽), 1~8쪽 99.88 / 99.87 / 99.75 / 99.69 / 100.00 / 100.00 /
 //!   100.00 / 100.00, 최저 99.69(4쪽).
 //! - fresh WASM: 8쪽, 99.96 / 99.97 / 99.96 / 99.71 / 100.00 / 100.00 / 100.00 / 100.00, 최저 99.71(4쪽).
-//! - 수정 전 base Native: 9쪽(쪽수 불일치), 1쪽 77.55.
+//! - 수정 전 base(`0a9750ae81`) Native: 9쪽(쪽수 불일치), 1쪽 77.55.
+//!
 //! 증거: `mydocs/pr/assets/issue_9673/{native,wasm,base-native}/stacked_anchor_stored_closing_silhouette.tsv`,
 //! 대표 PNG `mydocs/pr/assets/issue_9673/native/{review,overlay}_p001.png`.
 //!
