@@ -11425,6 +11425,84 @@ pub(crate) fn stored_empty_square_host_closing_margin(
         .then(|| hwpunit_to_px(table.outer_margin_bottom as i32, dpi))
 }
 
+/// 저장 사다리가 빈 앵커의 자리차지 표 상자 끝에서 다음 문단의 첫 줄을 시작하면
+/// 그 표 뒤 흐름은 바깥 아래 여백까지다. host 의 뒤 간격·줄간격은 상자 안에 접혀
+/// 따로 전진하지 않는다(156365417 1쪽: 빈 첫 문단 vpos 0 + 오프셋 40 + 여백 141 +
+/// 표 23395 + 여백 141 = 다음 빈 앵커 줄 23717, 뒤 간격 852·줄간격 1052 는 없음).
+/// 다음 문단 원점은 그 줄에서 자기 앞 간격(200)을 뺀 곳이고, 다음 표의 오프셋은 이
+/// 원점에서 잰다(한/글 2020 Print 의 둘째 표 위끝 = 23517 + 2866 + 141).
+/// 어울림 앵커는 [`stored_empty_square_host_closing_margin`] 이 같은 사다리 등식을 쓴다.
+pub(crate) fn stored_empty_topbottom_host_closing_margin(
+    para: &Paragraph,
+    next: Option<&Paragraph>,
+    table: &Table,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    if !is_para_topbottom_float(&table.common)
+        || table.caption.is_some()
+        || table.cells.iter().any(|cell| cell.dirty_flag)
+        || para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
+        || para.stored_text_partition_is_dirty()
+        || para.line_segs.len() != 1
+        || para
+            .controls
+            .iter()
+            .filter(|control| {
+                matches!(
+                    control,
+                    Control::Table(_) | Control::Picture(_) | Control::Shape(_)
+                )
+            })
+            .count()
+            != 1
+    {
+        return None;
+    }
+    let next = next?;
+    if next.stored_text_partition_is_dirty() || next.cell_format_vpos_dirty {
+        return None;
+    }
+    let source = para.line_segs.first()?;
+    let after = next.line_segs.first()?;
+    if source.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || after.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+    {
+        return None;
+    }
+    let before = styles
+        .para_styles
+        .get(para.para_shape_id as usize)?
+        .spacing_before;
+    let closing = i64::from(source.vertical_pos) - i64::from(super::px_to_hwpunit(before, dpi))
+        + i64::from(signed_hwpunit(table.common.vertical_offset))
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.common.height)
+        + i64::from(table.outer_margin_bottom);
+    if closing != i64::from(after.vertical_pos) {
+        return None;
+    }
+    // 다음 문단의 첫 줄이 상자 끝에 놓이므로 그 문단의 원점은 앞 간격만큼 위다.
+    // 흐름은 다음 문단 원점에서 멈추고, 앞 간격은 다음 문단이 자기 규칙대로 소비한다.
+    let next_before = styles
+        .para_styles
+        .get(next.para_shape_id as usize)?
+        .spacing_before;
+    Some(hwpunit_to_px(table.outer_margin_bottom as i32, dpi) - next_before)
+}
+
+/// 저장 사다리가 빈 host 표 상자의 끝을 증언하면 표 뒤 흐름 여백을 돌려준다.
+pub(crate) fn stored_empty_host_closing_margin(
+    para: &Paragraph,
+    next: Option<&Paragraph>,
+    table: &Table,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    stored_empty_square_host_closing_margin(para, next, table, styles, dpi)
+        .or_else(|| stored_empty_topbottom_host_closing_margin(para, next, table, styles, dpi))
+}
+
 pub(crate) fn topbottom_float_outer_margin_left_hu(table: &Table) -> Option<i32> {
     if !matches!(table.common.text_wrap, TextWrap::TopAndBottom)
         || table.common.treat_as_char

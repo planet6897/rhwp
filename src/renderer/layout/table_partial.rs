@@ -7156,8 +7156,16 @@ impl LayoutEngine {
                 // 현재 조각의 상단 여백을 연다. 양수 개체 오프셋은 첫 조각에만 적용한다.
                 // 이 순서로 2쪽의 965HU 간격(앞 하단 283 + 현재 상단 283 + 오프셋 399)을 복원하고,
                 // 3쪽 이어받기 상단에는 283HU만 반복한다.
+                // 앞 상자의 끝은 이 문단의 첫 **줄** 자리다. 자리차지 개체의 오프셋은 문단
+                // 윗변에서 재므로, 문단 윗변의 하한은 그 끝에서 자기 앞 간격을 뺀 곳이다
+                // (156365417 1쪽: 다음 빈 앵커 줄 23717 = 앞 상자 끝, 앞 간격 200,
+                // 한/글 2020 Print 표 위끝 = 23517 + 2866 + 141).
+                let own_spacing_before = paragraphs
+                    .get(para_index)
+                    .and_then(|host| styles.para_styles.get(host.para_shape_id as usize))
+                    .map_or(0.0, |style| style.spacing_before.max(0.0));
                 let flow_base = if prev_table_end.is_finite() {
-                    y_start.max(prev_table_end)
+                    y_start.max(prev_table_end - own_spacing_before)
                 } else {
                     y_start
                 };

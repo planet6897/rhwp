@@ -16510,7 +16510,7 @@ impl LayoutEngine {
                     let Control::Table(table) = control else {
                         return None;
                     };
-                    crate::renderer::float_placement::stored_empty_square_host_closing_margin(
+                    crate::renderer::float_placement::stored_empty_host_closing_margin(
                         para,
                         paragraphs.get(para_index + 1),
                         table,

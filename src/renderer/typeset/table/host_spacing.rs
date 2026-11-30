@@ -304,7 +304,7 @@ pub(super) fn resolve(
     let closed_square_margin = (profile().hwp5_stored_pagination_layout()
         && !profile().session_edited())
     .then(|| {
-        crate::renderer::float_placement::stored_empty_square_host_closing_margin(
+        crate::renderer::float_placement::stored_empty_host_closing_margin(
             para, next_para, table, styles, dpi,
         )
     })
