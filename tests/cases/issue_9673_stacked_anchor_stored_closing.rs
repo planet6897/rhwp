@@ -1,7 +1,7 @@
 //! 관계형·고정형 — [#9673] 빈 앵커 자리차지 표 뒤의 다음 빈 앵커 표는 저장 사다리가 증언하는
 //! 앞 상자 끝(다음 문단의 첫 줄)에서 시작하고, 그 표의 오프셋은 다음 문단 윗변에서 잰다.
 //! 쪽수 검사는 고정형이고 두 표 사이 간격과 상자 안 줄 소속 검사는 관계형이다.
-//! 주석 갱신: 2026-11-30 20:20 KST (새 파일)
+//! 주석 갱신: 2026-12-01 05:40 KST (새 파일)
 //!
 //! 입력: `samples/issue9673/stacked_anchor_stored_closing.hwp` — 공개 보도자료 「법무부, 외국인
 //! 호텔·유흥 분야 종사자 인권보호 강화한다」(HWP 5.0.3.4 저장) 원본 그대로. 구역 0 문단 0 은 오프셋
@@ -11,12 +11,12 @@
 //! 기준: `pdf/issue9673/stacked_anchor_stored_closing-2020.pdf` — 위 원본의 한/글 2020
 //! (11.0.0.9172) Hancom PDF Print, 8쪽.
 //!
-//! 측정: 2026-11-30, `scripts/visual_sweep.py --silhouette-only`(색상 경계 보정 전 2px 내용 실루엣,
-//! raw, 96 DPI), 글꼴 `--font-path ~/Library/Fonts`. 소스는 devel `2a507e9b82` + 이 수정(리베이스 전 `0a9750ae81` 위에서도 같은 값).
+//! 측정: 2026-12-01(최종 head 재측정), `scripts/visual_sweep.py --silhouette-only`(색상 경계 보정 전 2px 내용 실루엣,
+//! raw, 96 DPI), 글꼴 `--font-path ~/Library/Fonts`. 소스는 devel `ab6ed87847` + 이 수정(리베이스 전 `0a9750ae81`·`2a507e9b82`·`0c4d41320c` 위에서도 같은 값).
 //! - Native release: 8쪽(한/글 8쪽), 1~8쪽 99.88 / 99.87 / 99.75 / 99.69 / 100.00 / 100.00 /
 //!   100.00 / 100.00, 최저 99.69(4쪽).
 //! - fresh WASM: 8쪽, 99.96 / 99.97 / 99.96 / 99.71 / 100.00 / 100.00 / 100.00 / 100.00, 최저 99.71(4쪽).
-//! - 수정 전 base(`0a9750ae81`) Native: 9쪽(쪽수 불일치), 1쪽 77.55.
+//! - 수정 전 base(`ab6ed87847`, `0a9750ae81` 도 같음) Native: 9쪽(쪽수 불일치), 1쪽 77.55.
 //!
 //! 증거: `mydocs/pr/assets/issue_9673/{native,wasm,base-native}/stacked_anchor_stored_closing_silhouette.tsv`,
 //! 대표 PNG `mydocs/pr/assets/issue_9673/native/{review,overlay}_p001.png`.
