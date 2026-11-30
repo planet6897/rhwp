@@ -16839,6 +16839,13 @@ impl LayoutEngine {
                         } else {
                             placement.occupied_bottom
                         }
+                } else if closed_square_margin.is_some() {
+                    // [#9673] 저장 사다리가 다음 줄을 개체 상자 끝(그린 표 아래끝 + 바깥 아래
+                    // 여백)에 두었으면 위에서 그 끝을 흐름에 이미 놓았다. 「시작 커서 + (흐름 −
+                    // lane 위끝)」으로 다시 세면 lane 위끝과 시작 커서의 차(단 맨 위에서 버린 앞
+                    // 간격·바깥 위 여백)가 끝점에 섞인다(1741000-202200045 73쪽: lane 위끝이
+                    // 커서보다 11.46px 위라 문단 888 이 같은 양만큼 아래로 밀렸다).
+                    y_offset
                 } else if let Some(bottom) = deferred_empty_offset_float_bottom {
                     // 생성 본문을 먼저 gap에 배치한 뒤에는 offset을 뺀 예약 높이가 아니라
                     // 실제 표 하단과 바깥 아래 여백까지 흐름을 진행해야 다음 문단이 표와

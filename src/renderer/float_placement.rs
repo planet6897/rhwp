@@ -5319,8 +5319,6 @@ fn stored_textless_float_box_origin(
     if !textless_float_host_ignoring_inline_tables(para, table)
         || para.stored_text_partition_is_dirty()
         || para.cell_format_vpos_dirty
-        // 쪽을 넘긴 양수 오프셋 표는 오프셋을 버린다(#4068) — 저장 등식이 이 쪽의 상자가 아니다.
-        || table.common.vertical_offset != 0
         || table.common.height >= 0x8000_0000
     {
         return None;
@@ -5332,7 +5330,10 @@ fn stored_textless_float_box_origin(
     if next.stored_text_partition_is_dirty() || next.cell_format_vpos_dirty {
         return None;
     }
-    let frame = i64::from(table.common.vertical_offset)
+    // 세로 오프셋은 부호 있는 값으로 등식에 넣는다. 쪽을 넘겨 오프셋을 버린 표(#4068)는 다음 줄이
+    // 이 상자 끝과 맞지 않아 아래 등식에서 빠진다([#9673] 06542 405쪽: 오프셋 45 를 지킨 쪽 첫
+    // 표 host 줄 1000 = 앞 간격, 다음 줄 15240 = 0 + 45 + 141 + 14913 + 141 → 원점 0).
+    let frame = i64::from(signed_hwpunit(table.common.vertical_offset))
         + i64::from(table.outer_margin_top)
         + i64::from(table.common.height)
         + stored_empty_host_frame::stored_bottom_caption_hu(table)?
