@@ -2397,6 +2397,15 @@ impl LayoutEngine {
                 .then(|| hwpunit_to_px(content_hu, self.dpi))
             })
             .flatten();
+            let stored_page_frame_closes_cut = cut_units.is_some_and(|(start, end)| {
+                let unit_len = self.cell_units(cell, table, styles).len();
+                let opens =
+                    |unit| self.cell_unit_opens_stored_page_frame(cell, table, styles, unit);
+                end > start
+                    && (start > 0 || end < unit_len)
+                    && (start == 0 || opens(start))
+                    && (end >= unit_len || opens(end))
+            });
             let effective_align = if slack_opening_content.is_some() {
                 cell.vertical_align
             } else if descendant_owns_closing_band && stored_nested_block_frame.is_none() {
@@ -2419,6 +2428,16 @@ impl LayoutEngine {
             {
                 // 이 유한한 저장 프레임은 선택한 앞 조각만 소유한다.
                 // 원래 정렬은 남은 꼬리가 아니라 line_ranges를 사용한다.
+                cell.vertical_align
+            } else if is_rowbreak_straddle
+                && !cell_content_cut_by_slice
+                && stored_page_frame_closes_cut
+            {
+                // [#10136] 행 경계에서 나뉜 세로 병합 칸의 컷 양 끝이 저장 쪽 재시작(vpos 0)과
+                // 일치하면, 이 조각은 한/글이 이 쪽에 저장한 닫힌 프레임이다. 칸 정렬은
+                // 그 프레임 내용으로 조각 상자 안에서 적용한다(LIPS 공고 24쪽 행 2
+                // '가점사항' 칸: 문단 0..9 = 180.9px, 상자 안 198.7px, valign=Center →
+                // 정본은 내용을 상자 위에서 여분의 절반 아래에 둔다).
                 cell.vertical_align
             } else if (is_in_split_row || is_rowbreak_straddle)
                 && (cell_was_split || cell_content_cut_by_slice)

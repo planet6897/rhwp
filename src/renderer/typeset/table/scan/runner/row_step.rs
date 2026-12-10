@@ -1265,8 +1265,18 @@ impl TypesetEngine {
                     && row_start_cut.is_empty()
                     && !res.end_cut.is_empty()
                     && row_total > declared_overflow_rest
+                    // [#10136] 행 상자는 칸마다 «그 칸의 글줄 + 그 칸의 안 여백» 중 최댓값이다.
+                    // 가장 높은 칸의 내용에 다른 칸의 더 큰 안 여백을 더하면 어느 칸도 차지하지
+                    // 않는 높이로 수용을 기각한다(LIPS 공고 19쪽 행 8: 오른쪽 칸 140.3 + 3.8px,
+                    // 왼쪽 칸 여백 7.5px 를 섞어 147.9 > 남은 146.0px → 행이 20쪽으로 밀려 한 쪽 증가).
                     && layout_engine.row_content_fits_page_rest(
-                        res.consumed_height + mt.max_padding_for_row(r),
+                        layout_engine.row_cut_content_height(
+                            table,
+                            r,
+                            row_start_cut,
+                            &res.end_cut,
+                            styles,
+                        ),
                         declared_overflow_rest,
                     )
                 {

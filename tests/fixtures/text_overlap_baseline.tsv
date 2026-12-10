@@ -217,3 +217,8 @@ issue9833/employment_status_0254.hwp	5
 # #9833 07362 공개 표본(609쪽, 한/글 2020 Print 기준): 167쪽 큰 표 칸 하나의 두 줄(높이 2.51px 교차) 3건.
 # 수정 전(devel)은 같은 3건에 더해 505쪽 11건·62쪽 1건(합 15건)이었다 — 이번 수정으로 그 12건이 사라졌다. 167쪽 raw Native 99.92.
 issue9833/agri_vocational_education_report.hwp	3
+# #10136 새 표본(LIPS 모집 공고, 한/글 2024 Print 30쪽): 28쪽 「참고 6」 제목 상자(표 칸 2)의 작은 첫 줄과 큰 둘째
+# 줄 사이 간격 14.93px 가 글자 상자 높이 21.33px 보다 좁아 생긴 6.40px 상자 겹침 5건. 한컴 PDF 와 같은 배치로
+# 글자끼리 닿지 않으며 28쪽 Native 99.94 / fresh WASM 99.90. 수정 전(devel 6907a7264d, 31쪽)도 같은 칸의 같은
+# 5건(29쪽)이다.
+issue10136/lips_2026_small_business_notice.hwp	5

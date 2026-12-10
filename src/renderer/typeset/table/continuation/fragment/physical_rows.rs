@@ -734,10 +734,15 @@ impl TypesetEngine {
                 .filter(|cell| prefix_known(usize::from(cell.row), accepted_prefix_end.min(row)))
                 .collect();
             // 앞 조각이 수용한 상자뿐 아니라 이 루프가 방금 다시 푼 행도 걸침의 남은
-            // 요구를 바꾼다.
+            // 요구를 바꾼다. [#10136] 앞 쪽에서 넘어온 걸침 칸이 이 조각의 첫 행에서 닫히면 그 행
+            // 높이는 이어받은 남은 내용이 정하므로 앞 상자가 그대로여도 다시 푼다. 이 행이
+            // 커지면 같은 행에서 시작한 걸침 칸의 끝 행 요구가 그만큼 줄어든다(LIPS 공고
+            // 25쪽: 행 2~3 칸의 남은 내용으로 행 3 이 117.6px 가 되어, 행 3~10 칸 646.5px 의
+            // 부족분 7.2px 를 행 10 에 다시 더하지 않는다 — 정본 행 10 은 59.8px).
             if !closing.iter().any(|cell| {
                 let first = cell.row as usize;
-                (first..row).any(|prior| (heights[prior] - original[prior]).abs() > 0.5)
+                (row == cursor.row && first < cursor.row)
+                    || (first..row).any(|prior| (heights[prior] - original[prior]).abs() > 0.5)
             }) {
                 continue;
             }
