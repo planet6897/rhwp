@@ -1296,6 +1296,20 @@ fn test_compute_image_crop_src_offset_top_left() {
 }
 
 #[test]
+fn test_compute_image_crop_src_zero_origin_guess_must_keep_crop_inside_image() {
+    // 운문산 5장 17쪽(HWP5, imgDim 꼬리 없음): 1550x1632px JPEG, 자르기
+    // (2400, 0, 115155, 116537). 아래 끝을 전체 높이로 보면 71.4 HU/px 라
+    // 오른쪽 끝 115155 가 1612px 로 그림 폭을 넘는다. 그 가정은 버리고
+    // 표준 75 HU/px 로 환산한다(오른쪽 1535.4px, 아래 1553.8px 모두 그림 안).
+    let (x, y, w, h) = compute_image_crop_src((2400, 0, 115155, 116537), None, 1550.0, 1632.0);
+    assert!((x - 32.0).abs() < 0.001);
+    assert!(y.abs() < 0.001);
+    assert!((w - 1503.4).abs() < 0.001);
+    assert!((h - 1553.826_666).abs() < 0.001);
+    assert!(x + w <= 1550.0 && y + h <= 1632.0);
+}
+
+#[test]
 fn test_compute_image_crop_src_kwater_pi31() {
     // [Task #477] k-water-rfp.hwp pi=31 케이스 (회귀 정정 검증):
     // PNG (169 × 93 px) 가 이미 crop 적용 후 image — viewBox 가 image 전체와
