@@ -1229,12 +1229,25 @@ impl LayoutEngine {
                 .paragraphs
                 .windows(2)
                 .all(|pair| pair[0].line_segs[0].vertical_pos <= pair[1].line_segs[0].vertical_pos);
+        let closed = super::super::composer::stored_closed_caption_extent_hu(
+            caption,
+            Some(styles),
+            self.dpi,
+        )
+        .is_some();
         let mut para_y = y_start;
         for (pi, para) in caption.paragraphs.iter().enumerate() {
             let first_caption_node = parent_node.children.len();
             if stored_ladder && pi > 0 {
-                para_y =
-                    para_y.max(y_start + hwpunit_to_px(para.line_segs[0].vertical_pos, self.dpi));
+                let origin = closed
+                    .then(|| {
+                        super::super::composer::stored_caption_paragraph_origin_hu(
+                            caption, pi, styles, self.dpi,
+                        )
+                    })
+                    .flatten()
+                    .unwrap_or(para.line_segs[0].vertical_pos);
+                para_y = para_y.max(y_start + hwpunit_to_px(origin, self.dpi));
             }
             let para_y_before_layout = para_y;
             // 먼저 문단을 조합
