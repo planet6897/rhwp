@@ -609,8 +609,17 @@ impl TypesetEngine {
             else if st.has_deferred_table_controls() {
                 let fmt = self.format_paragraph(para, composed.get(para_idx), styles, None);
                 let first_line = fmt.line_heights.first().copied().unwrap_or(0.0);
-                if first_line > 0.0
-                    && st.current_height + fmt.spacing_before + first_line > st.available_height()
+                // 명시적 쪽·단 나눔 문단은 앞 쪽의 남은 자리를 채우지 못한다. 보류는 그 자리를
+                // 뒤 글줄에 내주려는 것이므로, 이월된 형제 표는 나눔보다 먼저 배치한다
+                // (#10823 제안요청서 문단 490 `[쪽나누기]`: 한/글 2024 Print 는 문단 489 의
+                // 넷째 표를 90쪽, 문단 490 을 92쪽에 둔다).
+                let explicit_break = para.column_type
+                    != crate::model::paragraph::ColumnBreakType::None
+                    || force_break_before.contains(&para_idx);
+                if explicit_break
+                    || first_line > 0.0
+                        && st.current_height + fmt.spacing_before + first_line
+                            > st.available_height()
                 {
                     self.flush_deferred_table_controls(
                         st,

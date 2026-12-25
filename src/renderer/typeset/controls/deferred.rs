@@ -186,6 +186,11 @@ impl<'a> CoanchoredTableQuery<'a> {
     }
 
     /// 원래 순서의 남은 표와 최초 문단 시작 높이를 보존한다. 큐에는 아직 넣지 않는다.
+    ///
+    /// 보류하면 호출자는 이 문단의 컨트롤 반복을 끝낸다. 남은 표 중 하나라도 보류 대상이
+    /// 아니면 그 표는 보류도 배치도 되지 않고 사라지며, 보류한 표만 뒤 문단 다음으로
+    /// 밀려 저장 순서가 바뀐다. 그때는 보류하지 않고 빈 목록을 돌려 남은 표를 저장 순서대로
+    /// 배치하게 한다(#10823 제안요청서 문단 489: 오프셋 0 표 둘이 사라지고 4쪽 줄었다).
     #[allow(clippy::too_many_arguments)]
     pub(in crate::renderer::typeset) fn remaining_controls(
         &self,
@@ -197,27 +202,24 @@ impl<'a> CoanchoredTableQuery<'a> {
         para_start_height: f64,
     ) -> Vec<DeferredTableControl> {
         let para = self.para;
-        ctrl_order
-            .iter()
-            .skip(order_pos + 1)
-            .copied()
-            .filter_map(|next_ctrl_idx| {
-                let Control::Table(next_table) = para.controls.get(next_ctrl_idx)? else {
-                    return None;
-                };
-                self.is_deferred_coanchored_rowbreak_table(next_table)
-                    .then(|| {
-                        DeferredTableControl {
-                            para_index: para_idx,
-                            before_break: None,
-                            control_index: next_ctrl_idx,
-                            is_first_placed: first_placed_table == Some(next_ctrl_idx),
-                            is_last_placed: last_placed_table == Some(next_ctrl_idx),
-                            // [Task #1860] 원 배치 시점의 참 para_start.
-                            para_start_height,
-                        }
-                    })
-            })
-            .collect()
+        let mut deferred = Vec::new();
+        for next_ctrl_idx in ctrl_order.iter().skip(order_pos + 1).copied() {
+            let Some(Control::Table(next_table)) = para.controls.get(next_ctrl_idx) else {
+                continue;
+            };
+            if !self.is_deferred_coanchored_rowbreak_table(next_table) {
+                return Vec::new();
+            }
+            deferred.push(DeferredTableControl {
+                para_index: para_idx,
+                before_break: None,
+                control_index: next_ctrl_idx,
+                is_first_placed: first_placed_table == Some(next_ctrl_idx),
+                is_last_placed: last_placed_table == Some(next_ctrl_idx),
+                // [Task #1860] 원 배치 시점의 참 para_start.
+                para_start_height,
+            });
+        }
+        deferred
     }
 }
