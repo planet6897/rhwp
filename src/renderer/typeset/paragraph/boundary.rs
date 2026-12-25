@@ -120,6 +120,29 @@ pub(super) fn internal_vpos_page_break_line(
     // 본 케이스는 vpos 가 0 이라 아래 first.vertical_pos>0 가드에 걸린다.
     if para_is_treat_as_char_picture_only(para) {
         let full_page_px = body_height_px * 0.8;
+        // 한/글은 개체 없는 줄(감추기 등 비가시 제어만 담은 줄)의 저장 lh 에도 같은
+        // 문단 개체 높이를 적는다. 그 줄은 th·다음 줄 vpos 로 작은 줄이므로, 전면급
+        // 판정은 줄이 실제로 소유한 글자처럼 개체의 높이로 한다(#10857).
+        let positions = para.control_utf16_positions();
+        let owns_full_page_object = |line: usize| {
+            let start = para.line_segs[line].text_start;
+            let end = para
+                .line_segs
+                .get(line + 1)
+                .map_or(u32::MAX, |next| next.text_start);
+            para.controls.iter().enumerate().any(|(index, control)| {
+                let common = match control {
+                    Control::Picture(picture) => &picture.common,
+                    Control::Shape(shape) => shape.common(),
+                    _ => return false,
+                };
+                common.treat_as_char
+                    && positions
+                        .get(index)
+                        .is_some_and(|&position| position >= start && position < end)
+                    && hwpunit_to_px(common.height as i32, dpi) >= full_page_px
+            })
+        };
         let break_line = para.line_segs[..line_count]
             .windows(2)
             .enumerate()
@@ -129,8 +152,10 @@ pub(super) fn internal_vpos_page_break_line(
                     return None;
                 }
                 (hwpunit_to_px(prev.line_height, dpi) >= full_page_px
-                    && hwpunit_to_px(cur.line_height, dpi) >= full_page_px)
-                    .then_some(prev_idx + 1)
+                    && hwpunit_to_px(cur.line_height, dpi) >= full_page_px
+                    && owns_full_page_object(prev_idx)
+                    && owns_full_page_object(prev_idx + 1))
+                .then_some(prev_idx + 1)
             });
         if break_line.is_some() {
             return break_line;
