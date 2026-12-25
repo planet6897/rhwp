@@ -602,7 +602,7 @@ pub(crate) fn decoration_table_beside_inline_row(
 /// `styles` 가 있으면 표와 그 글자가 저장 줄 폭에 실제로 들어가는지도 본다. 편집하면서 다시 만든 줄은
 /// 글자처럼 취급한 표의 폭을 세지 않은 채 bit 31 없이 저장되므로, 줄 하나에 함께 적혀 있어도 폭을
 /// 넘으면 한/글이 나란히 놓은 줄이 아니다(한/글은 표를 줄 머리에 두고 글을 다음 줄로 내린다, #6101).
-fn stored_line_shares_visible_text(
+pub(crate) fn stored_line_shares_visible_text(
     table: &Table,
     para: &Paragraph,
     styles: Option<&ResolvedStyleSet>,

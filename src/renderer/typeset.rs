@@ -7955,11 +7955,20 @@ impl TypesetEngine {
 
     /// 문단에 블록 표 컨트롤이 있는지 감지
     fn paragraph_has_table(&self, para: &Paragraph, styles: &ResolvedStyleSet) -> bool {
-        use crate::renderer::height_measurer::is_tac_table_inline_in_styled_para;
+        use crate::renderer::height_measurer::{
+            is_tac_table_inline_in_styled_para, stored_line_shares_visible_text,
+        };
         let seg_width = para.line_segs.first().map(|s| s.segment_width).unwrap_or(0);
+        // HWPX 의 `flowWithText=0` 글자처럼 취급 표는 쪽을 넘겨 나눌 수 있게 attr bit 0 을 비워 둔다
+        // (#3930). 그래도 한/글이 저장한 줄이 표와 글을 함께 담았으면 그 표는 글줄 안의 개체이고,
+        // 배치도 글줄에 그린다. 여기서 블록 표로 세면 같은 줄을 두 번 전진한다.
+        let shares_stored_line = |t: &crate::model::table::Table| {
+            t.common.treat_as_char && stored_line_shares_visible_text(t, para, Some(styles))
+        };
         // 인라인 TAC 표 줄 옆의 글 앞·뒤 장식 표는 블록 표 문단의 근거가 아니다.
         para.controls.iter().any(|c| {
             matches!(c, Control::Table(t) if (t.attr & 0x01 == 0
+                    && !shares_stored_line(t)
                     && !crate::renderer::height_measurer::decoration_table_beside_inline_row(
                         t, seg_width, para, styles,
                     ))
